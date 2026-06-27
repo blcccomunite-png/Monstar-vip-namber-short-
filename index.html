@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>MONSTAR BIG COMMUNITY</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap');
+
+        :root {
+            --accent-glow: #ff0055;
+            --box-bg: #0a0a0a;
+            --wing-grey: #b0b0b0;
+            --wing-dark: #444444;
+            --wing-light: #f0f0f0;
+            --laser-color: #00f2ff;
+        }
+
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; user-select: none; }
+        .game-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: none; z-index: 1; }
+
+        #scanner-line {
+            position: fixed; top: -10px; left: 0; width: 100%; height: 5px;
+            background: var(--laser-color); 
+            box-shadow: 0 0 15px var(--laser-color);
+            z-index: 5; display: none; pointer-events: none;
+        }
+
+        @keyframes scanUpDown { 0% { top: 0%; } 50% { top: 100%; } 100% { top: 0%; } }
+
+        .ai-panel {
+            position: fixed; top: 150px; left: 120px; 
+            width: 105px; min-height: 115px; 
+            background: var(--box-bg);
+            border: 2px solid var(--accent-glow); 
+            border-radius: 15px; z-index: 9999; 
+            box-shadow: 0 0 20px rgba(255, 0, 85, 0.6);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: grab; touch-action: none; font-family: 'Orbitron', sans-serif;
+            backdrop-filter: blur(10px); padding: 8px;
+            will-change: transform, left, top;
+        }
+
+        .wing { position: absolute; top: 10px; width: 85px; height: 100px; pointer-events: none; z-index: -1; }
+        .wing-left { right: 100%; transform-origin: right top; animation: flapLeft 2.2s ease-in-out infinite; margin-right: 2px; }
+        .wing-right { left: 100%; transform-origin: left top; animation: flapRight 2.2s ease-in-out infinite; margin-left: 2px; }
+
+        .feather { position: absolute; background: linear-gradient(to bottom, var(--wing-light) 0%, var(--wing-grey) 50%, var(--wing-dark) 100%); border-radius: 50% 50% 20% 20%; box-shadow: 1px 1px 3px rgba(0,0,0,0.3); border: 0.1px solid rgba(255,255,255,0.1); }
+        .wing-left .feather { right: 0; transform-origin: right top; }
+        .wing-left .f1 { width: 80px; height: 18px; top: 0; transform: rotate(15deg); }
+        .wing-left .f2 { width: 75px; height: 18px; top: 14px; transform: rotate(5deg); }
+        .wing-left .f3 { width: 65px; height: 18px; top: 28px; transform: rotate(-5deg); }
+        .wing-left .f4 { width: 55px; height: 18px; top: 42px; transform: rotate(-15deg); }
+        .wing-left .f5 { width: 45px; height: 18px; top: 56px; transform: rotate(-25deg); }
+
+        .wing-right .feather { left: 0; transform-origin: left top; }
+        .wing-right .f1 { width: 80px; height: 18px; top: 0; transform: rotate(-15deg); }
+        .wing-right .f2 { width: 75px; height: 18px; top: 14px; transform: rotate(-5deg); }
+        .wing-right .f3 { width: 65px; height: 18px; top: 28px; transform: rotate(5deg); }
+        .wing-right .f4 { width: 55px; height: 18px; top: 42px; transform: rotate(15deg); }
+        .wing-right .f5 { width: 45px; height: 18px; top: 56px; transform: rotate(25deg); }
+
+        @keyframes flapLeft { 0%, 100% { transform: rotateY(0deg) rotateZ(0deg); } 50% { transform: rotateY(50deg) rotateZ(-15deg); } }
+        @keyframes flapRight { 0%, 100% { transform: rotateY(0deg) rotateZ(0deg); } 50% { transform: rotateY(-50deg) rotateZ(15deg); } }
+        .fast-flap { animation-duration: 0.5s !important; }
+
+        #state-wait, #state-scanning, #state-result { display: none; width: 100%; text-align: center; pointer-events: none; }
+
+        #gate { position: absolute; inset: 0; background: #050505; z-index: 10001; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 13px; }
+        
+        .gate-title { color: #fff; font-size: 10px; font-weight: 900; margin-bottom: 8px; text-shadow: 0 0 5px var(--accent-glow); }
+        
+        .gate-in { width: 70%; padding: 5px; background: #000; border: 1px solid var(--accent-glow); color: #fff; font-size: 10px; text-align: center; margin-bottom: 8px; outline: none; border-radius: 4px; pointer-events: auto; }
+        .login-btn { width: 75%; padding: 6px; background: var(--accent-glow); border: none; color: #fff; font-size: 10px; font-weight: 900; cursor: pointer; border-radius: 4px; pointer-events: auto; }
+
+        .scan-icon { width: 30px; height: 30px; border: 2px solid #ffcc00; border-radius: 50%; margin: 0 aotu; animation: pulse 1.5s infinite; display: flex; align-items: center; justify-content: center; color: #ffcc00; font-size: 7px; font-weight: 900; margin: 0 auto; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 204, 0, 0.5); } 70% { box-shadow: 0 0 0 10px rgba(255, 204, 0, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 204, 0, 0.5); } }
+
+        .res-bs { font-size: 17px; font-weight: 900; margin-bottom: 2px; }
+        .ball { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; color: #fff; margin: 4px auto; box-shadow: inset -2px -2px 5px rgba(0,0,0,0.8); }
+        .res-col { font-size: 8px; font-weight: 900; text-transform: uppercase; }
+        .timer-mini { font-size: 9px; color: rgba(255,255,255,0.5); margin-top: 5px; }
+
+        .loader { width: 15px; height: 15px; border: 2px solid var(--laser-color); border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; margin: 0 auto; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <iframe class="game-frame" src="https://deshclub2.com/#/register?invitationCode=64845170768"></iframe>
+    
+    <div id="scanner-line"></div>
+
+    <div class="ai-panel" id="moveBox">
+        <div class="wing wing-left" id="wL">
+            <div class="feather f1"></div><div class="feather f2"></div><div class="feather f3"></div><div class="feather f4"></div><div class="feather f5"></div>
+        </div>
+        <div class="wing wing-right" id="wR">
+            <div class="feather f1"></div><div class="feather f2"></div><div class="feather f3"></div><div class="feather f4"></div><div class="feather f5"></div>
+        </div>
+
+        <div id="clickArea" style="position: absolute; inset: 0; z-index: 10;"></div>
+
+        <div id="gate">
+            <div class="gate-title">MONSTAR BIG COMMUNITY</div>
+            <input type="password" id="key" class="gate-in" placeholder="ENTER PASSWORD">
+            <button onclick="unlock()" class="login-btn">LOGIN</button>
+        </div>
+
+        <div id="state-wait">
+            <div class="scan-icon">SCAN</div>
+            <div class="timer-mini" id="timer-wait">00:30</div>
+        </div>
+
+        <div id="state-scanning">
+            <div class="loader"></div>
+            <div style="font-size: 7px; color: var(--laser-color); margin-top: 3px; text-align: center;">SCANNING...</div>
+        </div>
+
+        <div id="state-result">
+            <div class="res-bs" id="res-bs">---</div>
+            <div class="ball" id="res-ball">?</div>
+            <div class="res-col" id="res-color">---</div>
+            <div class="timer-mini" id="timer-res">00:30</div>
+        </div>
+    </div>
+
+    <script>
+        let isUnlocked = false;
+        let isScanning = false;
+        let hasScannedThisRound = false;
+        let currentPeriod = "";
+
+        const box = document.getElementById("moveBox");
+        let isDragging = false, dragStartX, dragStartY, boxPosX = 120, boxPosY = 150, moved = false;
+
+        function onStart(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+            isDragging = true;
+            moved = false;
+            const clientX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
+            dragStartX = clientX - boxPosX;
+            dragStartY = clientY - boxPosY;
+        }
+
+        function onMove(e) {
+            if (!isDragging) return;
+            moved = true;
+            const clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
+            boxPosX = clientX - dragStartX;
+            boxPosY = clientY - dragStartY;
+            requestAnimationFrame(() => { box.style.left = boxPosX + "px"; box.style.top = boxPosY + "px"; });
+        }
+
+        function onEnd() { isDragging = false; if (!moved && isUnlocked) triggerScan(); }
+
+        box.addEventListener('mousedown', onStart);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onEnd);
+        box.addEventListener('touchstart', onStart, {passive: true});
+        window.addEventListener('touchmove', onMove, {passive: false});
+        window.addEventListener('touchend', onEnd);
+
+        function unlock() {
+            if(document.getElementById('key').value === "jihadai88") {
+                document.getElementById('gate').style.display = 'none';
+                isUnlocked = true; startClock();
+            } else { alert("Access Denied!"); }
+        }
+
+        function startClock() {
+            setInterval(() => {
+                const now = new Date();
+                const sec = now.getSeconds();
+                const rem = 30 - (sec % 30);
+                const periodId = Math.floor(((now.getHours()*3600)+(now.getMinutes()*60)+sec)/30);
+                if (periodId !== currentPeriod) {
+                    currentPeriod = periodId;
+                    hasScannedThisRound = false; 
+                    if(!isScanning) showState('wait');
+                }
+                const timeText = `00:${rem < 10 ? '0' + rem : rem}`;
+                document.getElementById('timer-wait').innerText = timeText;
+                document.getElementById('timer-res').innerText = timeText;
+            }, 1000);
+        }
+
+        function showState(state) {
+            document.getElementById('state-wait').style.display = (state === 'wait') ? 'block' : 'none';
+            document.getElementById('state-scanning').style.display = (state === 'scanning') ? 'block' : 'none';
+            document.getElementById('state-result').style.display = (state === 'result') ? 'block' : 'none';
+        }
+
+        function triggerScan() {
+            if (!isUnlocked || isScanning || hasScannedThisRound) return;
+            isScanning = true; showState('scanning');
+            document.getElementById('wL').classList.add('fast-flap');
+            document.getElementById('wR').classList.add('fast-flap');
+            const laser = document.getElementById('scanner-line');
+            laser.style.display = 'block';
+            laser.style.animation = 'scanUpDown 1.6s ease-in-out 1'; 
+            setTimeout(() => {
+                laser.style.display = 'none';
+                document.getElementById('wL').classList.remove('fast-flap');
+                document.getElementById('wR').classList.remove('fast-flap');
+                generatePrediction🌿💐();
+                showState('🌿🐜🌿🌿🌿🕷️🌿🕷️');
+                isScanning = false; hasScannedThisRound = true;
+            }, 1600);
+        }
+
+        function generatePrediction() {
+            const isBig = Math.random() > 0.5;
+            const num = isBig ? [5,6,7,8,9][Math.floor(Math.random()*5)] : [0,1,2,3,4][Math.floor(Math.random()*5)];
+            const resBs = document.getElementById('res-bs');
+            const resBall = document.getElementById('res-ball');🌿🕷️
+            const resCol = document.getElementById🌿💮💐🌿🕸️('res-color');
+            resBs.innerText = isBig ? "BIG" : "SMALL";😄😉
+            resBs.style.color = isBig ? "#ffcc00" : ee"e#ff0055";
+            resBall.innerText = num;🪳🌷💮🪳🌸🕷️🕷️💐💐🌸💮🌿💮
+🕷️💐            if (num === 0 |🍋| num === 5) {🌿https://www.tigroclub.bio/#/register?invitationCode=53467418331
+                resCol.innerText🎟️🎏 🎄🎎🎆= "VIOLET🐴🐱💐"; 🍉resCol.style.color = "#d199ff";
+                resBall.style.background = "radial-gradient(circle at 35% 35%, #d199ff, #8a2be2)";
+            } else if ([1, 3, 7, 9].includes(num)) {
+                resCol.innerText = "GREEN"; resC🎎ol🎇🎆🍑.style.color = "#00ff88";
+                resBall.style.background = "radial-gradi🪳e🌿🪳💐✅✅nt✅✅✅😀(circle at 35% 35%, #5dfc9c, #00a34c)";
+            } else {
+                resCol.innerText = "RED"; https://www.tigroclub.bio/#/register?invitationCode=53467418331🍇 = "#ff4d4d";
+                reed r = "radial-gradient(circle at 35% 35%, #ff7676, #ff0000)";
+            }
+        }
+    </script>🌸
+</body>
+</html>
